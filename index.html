@@ -68,24 +68,46 @@ const STATES = ['生','ゆで','焼き','蒸し','水煮','油いため','素揚
 const ALIAS = {
   'とりむねにく':'にわとり むね','とりにくむねにく':'にわとり むね','とりももにく':'にわとり もも','とりにくももにく':'にわとり もも',
   'ささみ':'にわとり ささみ','てばさき':'にわとり 手羽先','てばもと':'にわとり 手羽元',
-  'ごはん':'こめ','はくまい':'こめ','げんまい':'こめ 玄米','もち':'もち',
-  'たまご':'けいらん','らん':'けいらん','なっとう':'なっとう','とうふ':'とうふ','あつあげ':'あつあげ',
+  'ごはん':'こめ 水稲めし','はくまい':'こめ','げんまい':'こめ 玄米','もち':'もち',
+  'たまご':'鶏卵','らん':'鶏卵','なっとう':'なっとう','とうふ':'とうふ','あつあげ':'あつあげ',
   'ぎゅうにゅう':'ぎゅうにゅう','さけ':'さけ','しゃけ':'さけ','まぐろ':'まぐろ','ぶりにく':'ぶたにく','ぶたにく':'ぶたにく',
   'ぎゅうにく':'うし','ぎゅうひれにく':'うし ヒレ','ぎゅうももにく':'うし もも','ぎゅうかたロース':'うし かたロース',
   'しょくぱん':'しょくパン','フランスパン':'フランスパン','うどん':'うどん','そば':'そば','ラーメン':'ちゅうかめん',
   'バナナ':'バナナ','りんご':'りんご','みかん':'みかん','ヨーグルト':'ヨーグルト','チーズ':'チーズ',
   '鶏むね肉':'にわとり むね','鶏もも肉':'にわとり もも','鶏ささみ':'にわとり ささみ','鶏肉':'にわとり','豚肉':'ぶたにく','牛肉':'うし',
-  'ご飯':'こめ','白米':'こめ','卵':'けいらん','納豆':'なっとう','豆腐':'とうふ','鮭':'さけ','牛乳':'ぎゅうにゅう',
+  'ご飯':'こめ 水稲めし','白米':'こめ','卵':'鶏卵','納豆':'なっとう','豆腐':'とうふ','鮭':'さけ','牛乳':'ぎゅうにゅう',
   'じゃがいも':'じゃがいも','さつまいも':'さつまいも','キャベツ':'キャベツ','ブロッコリー':'ブロッコリー','トマト':'トマト',
   'プロテイン':'プロテイン','オートミール':'オートミール','はちみつ':'はちみつ','マヨネーズ':'マヨネーズ'
 };
 function toHira(s){return s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
 function norm(s){return toHira(s).toLowerCase().replace(/[ 　・\-ー_]/g,'').replace(/（/g,'(').replace(/）/g,')');}
+const TAG_DROP = ['主品目','副品目','親','若どり'];
 function cleanName(n){
   return n.replace(/^＜[^＞]*＞[　 ]*/,'')
-    .replace(/［若どり[^］]*］/g,'若どり').replace(/［親[^］]*］/g,'親')
-    .replace(/［[^］]*］/g,'').replace(/　+/g,' ').trim();
+    .replace(/［([^］]*)］/g,(m,inner)=>{
+      const keep = inner.split('・').filter(p=>!TAG_DROP.includes(p));
+      return keep.length ? ' ' + keep.join('・') + ' ' : ' ';
+    })
+    .replace(/　+/g,' ').replace(/\s+/g,' ').trim();
 }
+const DISPLAY = {
+  'にわとり むね 皮つき':'鶏むね肉（皮有）','にわとり むね 皮なし':'鶏むね肉（皮無）',
+  'にわとり もも 皮つき':'鶏もも肉（皮有）','にわとり もも 皮なし':'鶏もも肉（皮無）',
+  'にわとり ささみ':'鶏ささみ','にわとり 手羽先':'鶏手羽先','にわとり 手羽元':'鶏手羽元',
+  'にわとり 皮 むね':'鶏皮','にわとり 皮 もも':'鶏皮',
+  'にわとり 肝臓':'鶏レバー','にわとり 心臓':'鶏ハツ','にわとり 筋胃':'鶏砂肝',
+  '鶏卵 全卵':'卵','鶏卵 卵黄':'卵黄','鶏卵 卵白':'卵白','うずら卵 全卵':'うずら卵','うこっけい卵 全卵':'烏骨鶏卵',
+  'こめ 水稲めし 精白米 うるち米':'ご飯','こめ 水稲穀粒 精白米 うるち米':'白米（穀粒）','こめ 水稲めし 玄米':'玄米ご飯','こめ 水稲穀粒 玄米':'玄米（穀粒）'
+};
+function displayName(parent){
+  if (DISPLAY[parent]) return DISPLAY[parent];
+  return parent
+    .replace(/ 皮つき$/,'（皮有）').replace(/ 皮なし$/,'（皮無）')
+    .replace(/^鶏卵 全卵 /,'卵 ').replace(/^鶏卵 /,'卵 ')
+    .replace(/^にわとり /,'鶏 ').replace(/^ぶた /,'豚 ').replace(/^うし /,'牛 ');
+}
+const STATE_LABEL = { 'ゆで':'茹','焼き':'焼','蒸し':'蒸','油いため':'炒','から揚げ':'唐揚','塩ゆで':'塩茹','電子レンジ調理':'レンジ','つくだ煮':'佃煮','いり':'煎','水煮缶詰':'水煮缶' };
+function stateLabel(st){ return st ? (STATE_LABEL[st] || st) : null; }
 function splitState(name){
   const toks = name.split(' ');
   const last = toks[toks.length-1];
@@ -95,14 +117,21 @@ function splitState(name){
 const INDEX = (window.PPLFoods||[]).map(r=>{
   const c = cleanName(r[1]);
   const { parent, state } = splitState(c);
-  return { id:r[0], raw:r[1], name:c, parent, state, kcal:r[2], p:r[3], f:r[4], c:r[5], nname:norm(c) };
+  return { id:r[0], raw:r[1], name:c, parent, state, kcal:r[2], p:r[3], f:r[4], c:r[5], nname:norm(c), waka:/若どり/.test(r[1]) };
 });
-const GROUPS = new Map();
+const byKey = new Map();
 for (const it of INDEX){
+  const key = it.parent + '|' + (it.state || '');
+  const prev = byKey.get(key);
+  if (!prev || (it.waka && !prev.waka)) byKey.set(key, it);
+}
+const FOODS = [...byKey.values()];
+const GROUPS = new Map();
+for (const it of FOODS){
   if (!GROUPS.has(it.parent)) GROUPS.set(it.parent, []);
   GROUPS.get(it.parent).push(it);
 }
-const PARENTS = [...GROUPS.entries()].map(([name, kids])=>({ name, kids }));
+const PARENTS = [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) }));
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
@@ -112,7 +141,7 @@ function search(q){
   if (alias) termSets.push(tokens(alias));
   const out = [];
   for (const g of PARENTS){
-    const nameTokens = tokens(g.name);
+    const nameTokens = tokens(g.name).concat(tokens(g.disp));
     const kidTokens = g.kids.flatMap(k => tokens(k.name));
     const hit = termSets.some(ts => ts.every(t => nameTokens.some(nt => nt.includes(t)) || kidTokens.some(kt => kt.includes(t))));
     if (hit) out.push(g);
@@ -130,15 +159,15 @@ function render(list, total){
       const k = g.kids[0];
       const b = document.createElement('button');
       b.type='button'; b.className='flat';
-      b.innerHTML = '<span>'+g.name+'</span>' + (k.state?'<span class="st">'+k.state+'</span>':'') + '<span class="pfc">'+pfcText(k)+'</span>';
-      b.onclick = ()=>select(k, g.name);
+      b.innerHTML = '<span>'+g.disp+'</span>' + (k.state?'<span class="st">'+stateLabel(k.state)+'</span>':'') + '<span class="pfc">'+pfcText(k)+'</span>';
+      b.onclick = ()=>select(k, g.disp);
       el.appendChild(b);
     } else {
       const d = document.createElement('div');
       d.className='parent';
       const h = document.createElement('button');
       h.type='button';
-      h.innerHTML = '<span class="nm">'+g.name+'</span><span class="n">'+g.kids.length+'種</span><span class="chev">›</span>';
+      h.innerHTML = '<span class="nm">'+g.disp+'</span><span class="n">'+g.kids.length+'種</span><span class="chev">›</span>';
       h.onclick = ()=>{
         const open = d.classList.toggle('open');
         let body = d.querySelector('.body');
@@ -147,8 +176,8 @@ function render(list, total){
           for (const k of g.kids){
             const c = document.createElement('button');
             c.type='button'; c.className='child';
-            c.innerHTML = '<span class="st">'+(k.state||'—')+'</span><span>'+pfcText(k)+'</span><span class="pfc">'+k.kcal+'kcal</span>';
-            c.onclick = ()=>select(k, g.name);
+            c.innerHTML = '<span class="st">'+(stateLabel(k.state)||'—')+'</span><span>'+pfcText(k)+'</span><span class="pfc">'+k.kcal+'kcal</span>';
+            c.onclick = ()=>select(k, g.disp);
             body.appendChild(c);
           }
           d.appendChild(body);
@@ -161,7 +190,7 @@ function render(list, total){
 }
 function select(k, parentName){
   $('form').style.display = '';
-  $('fName').value = parentName + (k.state ? ' ' + k.state : '');
+  $('fName').value = parentName + (k.state ? ' ' + stateLabel(k.state) : '');
   $('fG').value = 100;
   $('fP').value = k.p; $('fF').value = k.f; $('fC').value = k.c;
   updateKcal();
