@@ -137,7 +137,18 @@ function splitState(name){
   if (toks.length > 1 && last === toks[toks.length-2]) return { parent: toks.slice(0,-1).join(' '), state: '生' };
   return { parent: name, state: null };
 }
-const INDEX = (window.PPLFoods||[]).map(r=>{
+const EXCLUDE_GROUPS = ['調味料類','香辛料類','水産練り製品','アルコール飲料類','茶類','コーヒー・ココア類','和生菓子・和半生菓子類','和干菓子類','ケーキ・ペストリー類','菓子パン類','ビスケット類','キャンデー類','デザート菓子類','チョコレート類','スナック類','チューインガム類','果実菓子類'];
+const EXCLUDE_WORDS = ['加工品','缶詰','ハム','ベーコン','ソーセージ','ウインナー','サラミ','コンビーフ','ジャーキー','スモーク','かまぼこ','ちくわ','はんぺん','さつま揚げ','つみれ','魚肉','つくだ煮','甘露煮','塩漬','チーズ','ヨーグルト','バター','アイスクリーム','はっ酵乳','開き干し','塩干し','煮干し','みりん干し','漬物','漬'];
+function isProcessed(raw){
+  const g = (raw.match(/^＜([^＞]*)＞/) || [])[1];
+  if (g && EXCLUDE_GROUPS.includes(g)) return true;
+  if (EXCLUDE_WORDS.some(w => raw.includes(w))) return true;
+  if (raw.includes('素干し') && !/わかめ|こんぶ|ひじき|のり|あおさ/.test(raw)) return true;
+  if (/^(和風料理|洋風料理|中国料理|韓国料理)/.test(raw)) return true;
+  if (raw.endsWith('みそ')) return true;
+  return false;
+}
+const INDEX = (window.PPLFoods||[]).filter(r => !isProcessed(r[1])).map(r=>{
   const c = cleanName(r[1]);
   const { parent, state } = splitState(c);
   const pref = /若どり/.test(r[1]) ? 0 : /親・主品目/.test(r[1]) ? 2
