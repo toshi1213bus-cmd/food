@@ -64,7 +64,7 @@ button.go{width:100%;height:44px;border:1px solid var(--gold);border-radius:3px;
   <div class="note">P・F・Cは100gあたりの値。グラムを変えるとkcalが変わります。</div>
 </div>
 <script>
-const STATES = ['生','ゆで','焼き','蒸し','水煮','油いため','素揚げ','から揚げ','フライ','天ぷら','塩ゆで','素干し','つくだ煮','いり','電子レンジ調理','塩漬','塩抜き','水煮缶詰','缶詰','冷凍','味付け','乾','粉','玄米','こしあん入り','つぶしあん入り','浸出液','ソテー','とんかつ'];
+const STATES = ['生','ゆで','焼き','蒸し','水煮','油いため','素揚げ','から揚げ','フライ','天ぷら','塩ゆで','素干し','つくだ煮','いり','電子レンジ調理','塩漬','塩抜き','水煮缶詰','缶詰','冷凍','味付け','乾','粉','こしあん入り','つぶしあん入り','浸出液','ソテー','とんかつ'];
 const ALIAS = {
   'とりむねにく':'にわとり むね','とりにくむねにく':'にわとり むね','とりももにく':'にわとり もも','とりにくももにく':'にわとり もも',
   'ささみ':'にわとり ささみ','てばさき':'にわとり 手羽先','てばもと':'にわとり 手羽元',
@@ -144,7 +144,7 @@ function splitState(name){
   return { parent: name, state: null };
 }
 const EXCLUDE_GROUPS = ['調味料類','香辛料類','水産練り製品','アルコール飲料類','茶類','コーヒー・ココア類','和生菓子・和半生菓子類','和干菓子類','ケーキ・ペストリー類','菓子パン類','ビスケット類','キャンデー類','デザート菓子類','チョコレート類','スナック類','チューインガム類','果実菓子類'];
-const EXCLUDE_WORDS = ['加工品','缶詰','ハム','ベーコン','ソーセージ','ウインナー','サラミ','コンビーフ','ジャーキー','スモーク','かまぼこ','ちくわ','はんぺん','さつま揚げ','つみれ','魚肉','つくだ煮','甘露煮','塩漬','チーズ','ヨーグルト','バター','アイスクリーム','はっ酵乳','開き干し','塩干し','煮干し','みりん干し','漬物','漬','焼き豚','焼豚'];
+const EXCLUDE_WORDS = ['加工品','缶詰','ハム','ベーコン','ソーセージ','ウインナー','サラミ','コンビーフ','ジャーキー','スモーク','かまぼこ','ちくわ','はんぺん','さつま揚げ','つみれ','魚肉','つくだ煮','甘露煮','塩漬','チーズ','ヨーグルト','バター','アイスクリーム','はっ酵乳','開き干し','塩干し','煮干し','みりん干し','漬物','漬','焼き豚','焼豚','半つき米','七分つき米','軟めし','レトルト','おにぎり','きりたんぽ','赤飯','あくまき','アルファ化米','米粉パン'];
 function isProcessed(raw){
   const g = (raw.match(/^＜([^＞]*)＞/) || [])[1];
   if (g && EXCLUDE_GROUPS.includes(g)) return true;
@@ -152,6 +152,7 @@ function isProcessed(raw){
   if (raw.includes('素干し') && !/わかめ|こんぶ|ひじき|のり|あおさ/.test(raw)) return true;
   if (/^(和風料理|洋風料理|中国料理|韓国料理)/.test(raw)) return true;
   if (raw.endsWith('みそ')) return true;
+  if (/かゆ|おもゆ/.test(raw) && !raw.includes('精白米')) return true;
   return false;
 }
 const INDEX = (window.PPLFoods||[]).filter(r => !isProcessed(r[1]) && !r[1].includes('陸稲')).map(r=>{
@@ -191,6 +192,22 @@ for (const it of INDEX){
     if (!g.byState.has(it.state)) g.byState.set(it.state, []);
     g.byState.get(it.state).push(it);
   } else restItems.push(it);
+}
+const deerSlots = new Map();
+for (let i = restItems.length - 1; i >= 0; i--){
+  const it = restItems[i];
+  if (it.name.split(' ')[0] === 'しか' && it.state){
+    if (!deerSlots.has(it.state)) deerSlots.set(it.state, []);
+    deerSlots.get(it.state).push(it);
+    restItems.splice(i, 1);
+  }
+}
+const deerParents = [];
+for (const [state, srcs] of deerSlots){
+  const avg = k => srcs.reduce((a, s) => a + s[k], 0) / srcs.length;
+  const kid = { id: 'deer' + state, name: '鹿肉 ' + state, parent: 'しか', state,
+    kcal: Math.round(avg('kcal')), p: r1(avg('p')), f: r1(avg('f')), c: r1(avg('c')), custom: srcs.length >= 2 };
+  deerParents.push({ name: 'しか', kids: [kid], disp: '鹿肉' });
 }
 const meatParents = [];
 for (const [gk, g] of meatSlots){
@@ -239,7 +256,7 @@ for (const it of FOODS){
   if (!GROUPS.has(it.parent)) GROUPS.set(it.parent, []);
   GROUPS.get(it.parent).push(it);
 }
-const PARENTS = meatParents.concat([...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
+const PARENTS = meatParents.concat(deerParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
@@ -267,7 +284,7 @@ function render(list, total){
       const k = g.kids[0];
       const b = document.createElement('button');
       b.type='button'; b.className='flat';
-      b.innerHTML = '<span>'+g.disp+'</span>' + (k.state?'<span class="st">'+stateLabel(k.state)+'</span>':'') + '<span class="pfc">'+pfcText(k)+'</span>';
+      b.innerHTML = '<span>'+g.disp+'</span>' + (k.state?'<span class="st">'+stateLabel(k.state)+'</span>':'') + (k.custom ? '<span class="n">目安</span>' : '') + '<span class="pfc">'+pfcText(k)+'</span>';
       b.onclick = ()=>select(k, g.disp);
       el.appendChild(b);
     } else {
