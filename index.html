@@ -81,7 +81,7 @@ const ALIAS = {
 };
 function toHira(s){return s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
 function norm(s){return toHira(s).toLowerCase().replace(/[ 　・\-ー_]/g,'').replace(/（/g,'(').replace(/）/g,')');}
-const TAG_DROP = ['主品目','副品目','親','若どり','和牛肉','乳用肥育牛肉','交雑牛肉','輸入牛肉','大型種肉','中型種肉'];
+const TAG_DROP = ['主品目','副品目','親','若どり','和牛肉','乳用肥育牛肉','交雑牛肉','輸入牛肉','大型種肉','中型種肉','二次品目'];
 function cleanName(n){
   return n.replace(/^＜[^＞]*＞[　 ]*/,'')
     .replace(/［([^］]*)］/g,(m,inner)=>{
@@ -96,7 +96,7 @@ const DISPLAY = {
   'にわとり もも 皮つき':'鶏もも肉（皮有）','にわとり もも 皮なし':'鶏もも肉（皮無）',
   'にわとり ささみ':'鶏ささみ','にわとり 手羽先':'鶏手羽先','にわとり 手羽元':'鶏手羽元',
   'にわとり 皮 むね':'鶏皮','にわとり 皮 もも':'鶏皮',
-  'にわとり 肝臓':'鶏レバー','にわとり 心臓':'鶏ハツ','にわとり 筋胃':'鶏砂肝',
+  'にわとり 肝臓':'鶏レバー','にわとり 心臓':'鶏ハツ','にわとり 筋胃':'鶏砂肝','にわとり ひき肉':'鶏ひき肉','えんばく オートミール':'オートミール','車糖 上白糖':'白砂糖','かぼちゃ 種子':'かぼちゃの種',
   '鶏卵 全卵':'卵','鶏卵 卵黄':'卵黄','鶏卵 卵白':'卵白','うずら卵 全卵':'うずら卵','うこっけい卵 全卵':'烏骨鶏卵',
   'いのぶた 肉 脂身つき':'いのぶた肉（脂身つき）',
   'こめ 水稲めし 精白米 うるち米':'ご飯','こめ 水稲穀粒 精白米 うるち米':'白米（穀粒）','こめ 水稲めし 玄米':'玄米ご飯','こめ 水稲穀粒 玄米':'玄米（穀粒）',
@@ -153,6 +153,10 @@ function isProcessed(raw){
   if (/^(和風料理|洋風料理|中国料理|韓国料理)/.test(raw)) return true;
   if (raw.endsWith('みそ')) return true;
   if (/かゆ|おもゆ/.test(raw) && !raw.includes('精白米')) return true;
+  if (raw.includes('副生物') && !/舌|心臓|肝臓/.test(raw)) return true;
+  if (/チキンナゲット|つくね|レバーペースト|ゼラチン|とんかつ/.test(raw)) return true;
+  if (raw.includes('にわとり') && raw.includes('もも') && raw.includes('から揚げ')) return true;
+  if (raw.includes('ささみ') && /ソテー|フライ|天ぷら/.test(raw)) return true;
   return false;
 }
 const INDEX = (window.PPLFoods||[]).filter(r => !isProcessed(r[1]) && !r[1].includes('陸稲')).map(r=>{
@@ -202,6 +206,28 @@ for (let i = restItems.length - 1; i >= 0; i--){
     restItems.splice(i, 1);
   }
 }
+const skinSrcs = [];
+for (let i = restItems.length - 1; i >= 0; i--){
+  const it = restItems[i];
+  if (it.parent === 'にわとり 皮 むね' || it.parent === 'にわとり 皮 もも'){
+    skinSrcs.push(it); restItems.splice(i, 1);
+  }
+}
+const skinParents = [];
+{
+  const byState = new Map();
+  for (const it of skinSrcs){
+    if (!byState.has(it.state)) byState.set(it.state, []);
+    byState.get(it.state).push(it);
+  }
+  const kids = [];
+  for (const [state, srcs] of byState){
+    const avg = k => srcs.reduce((a, s) => a + s[k], 0) / srcs.length;
+    kids.push({ id: 'skin' + state, name: '鶏皮 ' + state, parent: 'にわとり 皮', state,
+      kcal: Math.round(avg('kcal')), p: r1(avg('p')), f: r1(avg('f')), c: r1(avg('c')), custom: srcs.length >= 2 });
+  }
+  if (kids.length) skinParents.push({ name: 'にわとり 皮', kids, disp: '鶏皮' });
+}
 const deerParents = [];
 for (const [state, srcs] of deerSlots){
   const avg = k => srcs.reduce((a, s) => a + s[k], 0) / srcs.length;
@@ -249,14 +275,15 @@ const FOODS = [...byKey.values()];
 /* 自作の目安データ（成分表に無い組み合わせ。ささみの「生→ゆで」の変化率から計算） */
 FOODS.push(
   { id:'custom1', name:'にわとり むね 皮つき ゆで', parent:'にわとり むね 皮つき', state:'ゆで', kcal:164, p:26.4, f:7.4, c:0, custom:true },
-  { id:'custom2', name:'にわとり むね 皮なし ゆで', parent:'にわとり むね 皮なし', state:'ゆで', kcal:130, p:28.9, f:2.4, c:0, custom:true }
+  { id:'custom2', name:'にわとり むね 皮なし ゆで', parent:'にわとり むね 皮なし', state:'ゆで', kcal:130, p:28.9, f:2.4, c:0, custom:true },
+  { id:'custom3', name:'かぼちゃ 種子', parent:'かぼちゃ 種子', state:null, kcal:559, p:30.2, f:49.1, c:10.7, custom:true }
 );
 const GROUPS = new Map();
 for (const it of FOODS){
   if (!GROUPS.has(it.parent)) GROUPS.set(it.parent, []);
   GROUPS.get(it.parent).push(it);
 }
-const PARENTS = meatParents.concat(deerParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
+const PARENTS = meatParents.concat(deerParents, skinParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
