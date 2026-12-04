@@ -96,7 +96,7 @@ const DISPLAY = {
   'にわとり もも 皮つき':'鶏もも肉（皮有）','にわとり もも 皮なし':'鶏もも肉（皮無）',
   'にわとり ささみ':'鶏ささみ','にわとり 手羽先':'鶏手羽先','にわとり 手羽元':'鶏手羽元',
   'にわとり 皮 むね':'鶏皮','にわとり 皮 もも':'鶏皮',
-  'にわとり 肝臓':'鶏レバー','にわとり 心臓':'鶏ハツ','にわとり 筋胃':'鶏砂肝','にわとり ひき肉':'鶏ひき肉','えんばく オートミール':'オートミール','車糖 上白糖':'白砂糖','かぼちゃ 種子':'かぼちゃの種',
+  'にわとり 肝臓':'鶏レバー','にわとり 心臓':'鶏ハツ','にわとり 筋胃':'鶏砂肝','にわとり ひき肉':'鶏ひき肉','えんばく オートミール':'オートミール','車糖 上白糖':'白砂糖','かぼちゃ 種子':'かぼちゃの種','うま 肉 赤肉':'馬肉','いのしし 肉 脂身つき':'猪肉','しちめんちょう 肉 皮なし':'七面鳥',
   '鶏卵 全卵':'卵','鶏卵 卵黄':'卵黄','鶏卵 卵白':'卵白','うずら卵 全卵':'うずら卵','うこっけい卵 全卵':'烏骨鶏卵',
   'いのぶた 肉 脂身つき':'いのぶた肉（脂身つき）',
   'こめ 水稲めし 精白米 うるち米':'ご飯','こめ 水稲穀粒 精白米 うるち米':'白米（穀粒）','こめ 水稲めし 玄米':'玄米ご飯','こめ 水稲穀粒 玄米':'玄米（穀粒）',
@@ -112,6 +112,7 @@ const OFFAL = { '肝臓':'レバー', '舌':'タン', '心臓':'ハツ' };
 const PROC_CAT = ['加工品','ハム類','ベーコン類','ソーセージ類','プレスハム類','その他'];
 function displayName(parent){
   if (DISPLAY[parent]) return DISPLAY[parent];
+  if (parent.startsWith('めんよう ')) return parent.replace(/^めんよう /, '羊 ').replace(/ 脂身つき$/, '（脂有）').replace(/ 皮下脂肪なし$/, '（脂無）');
   const head = parent.split(' ')[0];
   if (MEAT[head]){
     const kanji = MEAT[head];
@@ -157,6 +158,8 @@ function isProcessed(raw){
   if (/チキンナゲット|つくね|レバーペースト|ゼラチン|とんかつ/.test(raw)) return true;
   if (raw.includes('にわとり') && raw.includes('もも') && raw.includes('から揚げ')) return true;
   if (raw.includes('ささみ') && /ソテー|フライ|天ぷら/.test(raw)) return true;
+  const head = raw.replace(/^＜[^＞]*＞[　 ]*/, '').split(/[　 ]/)[0];
+  if (['くじら','うさぎ','やぎ','うずら','がちょう','きじ','すずめ','はと','ほろほろちょう','かえる','いのぶた'].includes(head)) return true;
   return false;
 }
 const INDEX = (window.PPLFoods||[]).filter(r => !isProcessed(r[1]) && !r[1].includes('陸稲')).map(r=>{
@@ -212,6 +215,38 @@ for (let i = restItems.length - 1; i >= 0; i--){
   if (it.parent === 'にわとり 皮 むね' || it.parent === 'にわとり 皮 もも'){
     skinSrcs.push(it); restItems.splice(i, 1);
   }
+}
+const duckSrcs = [];
+for (let i = restItems.length - 1; i >= 0; i--){
+  const it = restItems[i];
+  if (it.name.split(' ')[0] === 'かも'){ duckSrcs.push(it); restItems.splice(i, 1); }
+}
+const duckParents = [];
+{
+  const groups = { '皮つき': [], '皮なし': [], '皮': [] };
+  for (const it of duckSrcs){
+    if (it.name.includes(' 皮 ') || / 皮$/.test(it.parent)) groups['皮'].push(it);
+    else if (it.name.includes('皮つき')) groups['皮つき'].push(it);
+    else if (it.name.includes('皮なし')) groups['皮なし'].push(it);
+  }
+  const mk = (label, srcs) => {
+    if (!srcs.length) return;
+    const byState = new Map();
+    for (const it of srcs){
+      if (!byState.has(it.state)) byState.set(it.state, []);
+      byState.get(it.state).push(it);
+    }
+    const kids = [];
+    for (const [state, ss] of byState){
+      const avg = k => ss.reduce((a, s) => a + s[k], 0) / ss.length;
+      kids.push({ id: 'duck' + label + state, name: label + ' ' + state, parent: 'かも', state,
+        kcal: Math.round(avg('kcal')), p: r1(avg('p')), f: r1(avg('f')), c: r1(avg('c')), custom: ss.length >= 2 });
+    }
+    duckParents.push({ name: 'かも ' + label, kids, disp: label });
+  };
+  mk('鴨肉（皮有）', groups['皮つき']);
+  mk('鴨肉（皮無）', groups['皮なし']);
+  mk('鴨皮', groups['皮']);
 }
 const skinParents = [];
 {
@@ -283,7 +318,7 @@ for (const it of FOODS){
   if (!GROUPS.has(it.parent)) GROUPS.set(it.parent, []);
   GROUPS.get(it.parent).push(it);
 }
-const PARENTS = meatParents.concat(deerParents, skinParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
+const PARENTS = meatParents.concat(deerParents, skinParents, duckParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
