@@ -116,7 +116,7 @@ function displayName(parent){
   const pt = parent.split(' ').filter(t => !PARTS.includes(t));
   if (pt.length !== parent.split(' ').length) parent = pt.join(' ');
   if (parent.startsWith('めんよう ')) return parent.replace(/^めんよう /, '羊 ').replace(/ 脂身つき$/, '（脂有）').replace(/ 皮下脂肪なし$/, '（脂無）');
-  const FISH_NAME = { 'たいせいようさけ':'サーモン','ぎんざけ':'銀鮭','べにざけ':'紅鮭','くろまぐろ':'本まぐろ','きはだ':'キハダマグロ','びんなが':'ビンナガマグロ','めばち':'メバチマグロ','みなみまぐろ':'ミナミマグロ','まいわし':'真いわし','まあじ':'真あじ','まさば':'真さば','まだい':'真鯛','まだら':'真たら','ぎんだら':'銀だら','あまえび':'甘えび','しろさけ':'鮭' };
+  const FISH_NAME = { 'たいせいようさけ':'サーモン','ぎんざけ':'銀鮭','べにざけ':'紅鮭','くろまぐろ':'本まぐろ','きはだ':'キハダマグロ','びんなが':'ビンナガマグロ','めばち':'メバチマグロ','みなみまぐろ':'ミナミマグロ','まいわし':'真いわし','まあじ':'真あじ','まさば':'真さば','まだい':'真鯛','まだら':'真たら','ぎんだら':'銀だら','あまえび':'甘えび','しろさけ':'鮭','めじまぐろ':'メジマグロ' };
   const ft = parent.split(' ');
   if (FISH_NAME[ft[0]]) return (FISH_NAME[ft[0]] + ' ' + ft.slice(1).join(' ')).replace(/ 皮つき$/, '（皮有）').replace(/ 皮なし$/, '（皮無）').replace(/ 赤身$/, '（赤身）').replace(/ 脂身$/, '（トロ）').replace(/ 実$/, '').trim();
   const head = parent.split(' ')[0];
@@ -166,6 +166,11 @@ function isProcessed(raw){
   if (/チキンナゲット|つくね|レバーペースト|ゼラチン|とんかつ/.test(raw)) return true;
   if (raw.includes('にわとり') && raw.includes('もも') && raw.includes('から揚げ')) return true;
   if (raw.includes('ささみ') && /ソテー|フライ|天ぷら/.test(raw)) return true;
+  if (raw.includes('鶏卵') && /素揚げ|ポーチドエッグ|加糖|乾燥/.test(raw)) return true;
+  if (/たまご豆腐|たまご焼/.test(raw)) return true;
+  if (/くろまぐろ|きはだ|びんなが|めばち|みなみまぐろ|めじまぐろ/.test(raw) && !/生\s*$/.test(raw)) return true;
+  if (raw.includes('たいせいようさけ') && /天ぷら|ソテー|蒸し|水煮/.test(raw)) return true;
+  if (raw.includes('塩ます')) return true;
   const head = raw.replace(/^＜[^＞]*＞[　 ]*/, '').split(/[　 ]/)[0];
   if (['くじら','うさぎ','やぎ','うずら','がちょう','きじ','すずめ','はと','ほろほろちょう','かえる','いのぶた'].includes(head)) return true;
   return false;
@@ -394,8 +399,9 @@ for (const it of FOODS){
 const PARENTS = meatParents.concat(deerParents, skinParents, duckParents, mergedParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
 
 const FISH_FAMILY = [
-  { disp:'まぐろ', species:['くろまぐろ','きはだ','びんなが','めばち','みなみまぐろ'] },
-  { disp:'さけ', species:['たいせいようさけ','しろさけ','ぎんざけ','べにざけ','からふとます','さくらます','にじます','ますのすけ'] }
+  { disp:'まぐろ', species:['くろまぐろ','きはだ','びんなが','めばち','みなみまぐろ','めじまぐろ'] },
+  { disp:'鮭', species:['しろさけ','ぎんざけ','べにざけ'] },
+  { disp:'ます', species:['からふとます','さくらます','にじます','ますのすけ'] }
 ];
 for (const fam of FISH_FAMILY){
   const idxs = [];
