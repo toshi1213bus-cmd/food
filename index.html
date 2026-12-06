@@ -25,6 +25,7 @@ h1{font-size:16px;letter-spacing:.14em;color:var(--gold);margin:6px 0 4px;}
 .child{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;border-top:1px solid var(--line);color:var(--text);font-size:14px;text-align:left;padding:10px 12px 10px 20px;cursor:pointer;}
 .child:active{background:rgba(var(--gold-rgb),.12);}
 .child .st{flex:none;font-size:12px;font-weight:700;color:var(--gold);width:64px;}
+.child .st.wide{width:auto;}
 .child .pfc{margin-left:auto;font-size:11px;color:var(--muted);flex:none;}
 .flat{display:flex;align-items:center;gap:8px;width:100%;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:14px;text-align:left;padding:11px 12px;margin-bottom:6px;cursor:pointer;}
 .flat .st{flex:none;font-size:11px;color:var(--gold);border:1px solid rgba(var(--gold-rgb),.5);border-radius:99px;padding:1px 7px;}
@@ -320,17 +321,19 @@ for (const [gk, g] of meatSlots){
   for (const k of kids) k.name = disp + ' ' + k.state;
   meatParents.push({ name: g.info.animal + ' ' + g.info.cut + ' 脂' + g.fatClass, kids, disp });
 }
-const fishItems = [];
+/* 魚は成分表から出さず、下の自作データ（FISH_GROUPS）だけにする。魚アイテムはここで全部落とす */
+const mergedItems = [];
 for (let i = restItems.length - 1; i >= 0; i--){
-  if (restItems[i].fish || restItems[i].merged){ fishItems.push(restItems[i]); restItems.splice(i, 1); }
+  if (restItems[i].fish){ restItems.splice(i, 1); }
+  else if (restItems[i].merged){ mergedItems.push(restItems[i]); restItems.splice(i, 1); }
 }
-const fishByKey = new Map();
-for (const it of fishItems){
+const mergedByKey = new Map();
+for (const it of mergedItems){
   const key = it.parent + '|' + (it.state || '');
-  if (!fishByKey.has(key)) fishByKey.set(key, []);
-  fishByKey.get(key).push(it);
+  if (!mergedByKey.has(key)) mergedByKey.set(key, []);
+  mergedByKey.get(key).push(it);
 }
-for (const [key, srcs] of fishByKey){
+for (const [key, srcs] of mergedByKey){
   const avg = k => srcs.reduce((a, s) => a + s[k], 0) / srcs.length;
   const base = srcs[0];
   restItems.push({ id: base.id + '_fish', raw: base.raw, name: base.name, parent: base.parent, state: base.state,
@@ -398,29 +401,43 @@ for (const it of FOODS){
 }
 const PARENTS = meatParents.concat(deerParents, skinParents, duckParents, mergedParents, [...GROUPS.entries()].map(([name, kids])=>({ name, kids, disp: displayName(name) })));
 
-const FISH_FAMILY = [
-  { disp:'まぐろ', species:['くろまぐろ','きはだ','びんなが','めばち','みなみまぐろ','めじまぐろ'] },
-  { disp:'鮭', species:['しろさけ','ぎんざけ','べにざけ'] },
-  { disp:'ます', species:['からふとます','さくらます','にじます','ますのすけ'] }
+/* 魚の自作データ（100gあたり・全件「目安」）。aliases は [検索語, 結果に出す名前]：
+   ハマチと検索したら「ハマチ」という名前の結果（ブリの数値）が出る */
+const FISH_GROUPS = [
+  { disp:'青魚グループ', items:[
+    ['サバ（生）',211,20.7,13.9,0.3,[]],
+    ['ブリ（生）',257,21.4,17.6,0.2,[['ハマチ','ハマチ'],['ワラサ','ワラサ']]],
+    ['サンマ（生）',276,18.5,21.6,0.1,[]],
+    ['イワシ（生）',198,19.8,12.6,0.2,[]],
+    ['アジ（生）',120,20.7,4.5,0.1,[]],
+    ['その他・青魚（目安）',195,19.8,12.5,0.2,[['サワラ','サワラ'],['ニシン','ニシン']]]
+  ]},
+  { disp:'サーモン・赤身グループ', items:[
+    ['サケ・銀鮭（生）',204,19.6,13.5,0.1,[['サーモン','サーモン']]],
+    ['マグロ・赤身（生）',115,26.4,1.4,0.1,[]],
+    ['カツオ（生）',114,25.0,1.5,0.1,[['タタキ','カツオタタキ']]],
+    ['その他・赤身魚（目安）',135,24.5,3.5,0.1,[['カジキ','カジキ'],['中トロ','中トロ']]]
+  ]},
+  { disp:'白身魚グループ', items:[
+    ['マダラ（生）',77,17.6,0.2,0.1,[['タラ','タラ']]],
+    ['マダイ（生）',123,20.6,4.1,0.1,[['真鯛','真鯛'],['タイ','タイ']]],
+    ['ホッケ（生）',118,18.3,4.5,0.1,[]],
+    ['その他・白身魚（目安）',95,18.8,2.2,0.1,[['カレイ','カレイ'],['ヒラメ','ヒラメ'],['スズキ','スズキ']]]
+  ]},
+  { disp:'甲殻類・貝類・軟体類グループ', items:[
+    ['エビ（生）',82,18.4,0.3,0.1,[]],
+    ['イカ（生）',88,18.1,1.2,0.1,[]],
+    ['ホタテ・貝柱（生）',88,16.7,0.8,2.4,[]],
+    ['その他・甲殻/貝/軟体類（目安）',80,16.5,0.7,1.2,[['タコ','タコ'],['アサリ','アサリ'],['カニ','カニ']]]
+  ]}
 ];
-for (const fam of FISH_FAMILY){
-  const idxs = [];
-  const kids = [];
-  PARENTS.forEach((p, i) => {
-    if (fam.species.includes(p.name.split(' ')[0])){
-      idxs.push(i);
-      for (const k of p.kids){
-        k.label = p.disp + (k.state ? '・' + stateLabel(k.state) : '');
-        k.dispName = p.disp;
-        kids.push(k);
-      }
-    }
-  });
-  if (kids.length){
-    for (let j = idxs.length - 1; j >= 0; j--) PARENTS.splice(idxs[j], 1);
-    PARENTS.unshift({ name: fam.disp, kids, disp: fam.disp });
-  }
-}
+const fishParents = FISH_GROUPS.map(g => ({
+  name: g.disp, disp: g.disp, fishGroup: true,
+  kids: g.items.map((a, i) => ({ id: 'fish_' + g.disp + '_' + i, name: g.disp + ' ' + a[0], parent: g.disp, state: null,
+    label: a[0], dispName: a[0], wide: true, fish: true, custom: true,
+    kcal: a[1], p: a[2], f: a[3], c: a[4], aliases: a[5] }))
+}));
+for (let i = fishParents.length - 1; i >= 0; i--) PARENTS.unshift(fishParents[i]);
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
@@ -430,6 +447,26 @@ function search(q){
   if (alias) termSets.push(tokens(alias));
   const out = [];
   for (const g of PARENTS){
+    if (g.fishGroup){
+      /* 魚はグループ名だけでなく、食品の名前でも引けるようにする（親ではなく名前で出す） */
+      const gTokens = tokens(g.name).concat(tokens(g.disp));
+      if (termSets.some(ts => ts.every(t => gTokens.some(nt => nt.includes(t))))) out.push(g);
+      const seen = new Set();
+      for (const k of g.kids){
+        const kTokens = tokens(k.dispName);
+        if (termSets.some(ts => ts.every(t => kTokens.some(nt => nt.includes(t))))){
+          if (!seen.has(k.id)){ seen.add(k.id); out.push({ name: g.name, kids: [k], disp: k.dispName }); }
+        }
+        for (const [aq, adisp] of (k.aliases || [])){
+          const aTok = norm(aq);
+          if (termSets.some(ts => ts.every(t => aTok.includes(t)))){
+            const key = k.id + '_' + adisp;
+            if (!seen.has(key)){ seen.add(key); out.push({ name: g.name, kids: [{ ...k, dispName: adisp, label: adisp }], disp: adisp }); }
+          }
+        }
+      }
+      continue;
+    }
     const nameTokens = tokens(g.name).concat(tokens(g.disp));
     const kidTokens = g.kids.flatMap(k => tokens(k.name));
     const hit = termSets.some(ts => ts.every(t => nameTokens.some(nt => nt.includes(t)) || kidTokens.some(kt => kt.includes(t))));
@@ -467,7 +504,7 @@ function render(list, total){
           for (const k of kids){
             const c = document.createElement('button');
             c.type='button'; c.className='child';
-            c.innerHTML = '<span class="st">'+(k.label || stateLabel(k.state)||'—')+'</span><span>'+pfcText(k)+'</span>' + (k.custom ? '<span class="n">目安</span>' : '') + '<span class="pfc">'+k.kcal+'kcal</span>';
+            c.innerHTML = '<span class="'+(k.wide ? 'st wide' : 'st')+'">'+(k.label || stateLabel(k.state)||'—')+'</span><span>'+pfcText(k)+'</span>' + (k.custom ? '<span class="n">目安</span>' : '') + '<span class="pfc">'+k.kcal+'kcal</span>';
             c.onclick = ()=>select(k, g.disp);
             body.appendChild(c);
           }
