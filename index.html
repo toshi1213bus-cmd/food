@@ -55,6 +55,8 @@ button.go{width:100%;height:44px;border:1px solid var(--gold);border-radius:3px;
 .pfbox{flex:1;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--muted);display:flex;align-items:baseline;gap:6px;background:rgba(255,255,255,.02);}
 .pfbox span:first-child{font-weight:700;color:var(--gold);font-size:13px;}
 .pfbox b{font-size:18px;color:var(--text);font-weight:700;}
+.pfbox input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);font-size:18px;font-weight:700;font-family:inherit;padding:0;}
+.pfbox input::placeholder{color:var(--muted);font-weight:400;}
 .pfbox .u{font-size:11px;}
 .btnrow{display:flex;gap:8px;margin-top:14px;}
 .abtn{flex:1;height:44px;border:1px solid var(--gold);border-radius:3px;background:var(--bg);color:var(--text);font-size:14px;font-weight:700;letter-spacing:.1em;cursor:pointer;}
@@ -89,9 +91,9 @@ button.go{width:100%;height:44px;border:1px solid var(--gold);border-radius:3px;
 <div class="pfcout">
   <div class="kcalline">合計 <b id="oKcal">–</b> kcal</div>
   <div class="pf3out">
-    <div class="pfbox"><span>P</span><b id="oP">–</b><span class="u">g</span></div>
-    <div class="pfbox"><span>F</span><b id="oF">–</b><span class="u">g</span></div>
-    <div class="pfbox"><span>C</span><b id="oC">–</b><span class="u">g</span></div>
+    <div class="pfbox"><span>P</span><input id="oP" type="number" step="0.1" inputmode="decimal" placeholder="0"><span class="u">g</span></div>
+    <div class="pfbox"><span>F</span><input id="oF" type="number" step="0.1" inputmode="decimal" placeholder="0"><span class="u">g</span></div>
+    <div class="pfbox"><span>C</span><input id="oC" type="number" step="0.1" inputmode="decimal" placeholder="0"><span class="u">g</span></div>
   </div>
 </div>
 <div class="btnrow">
@@ -101,7 +103,7 @@ button.go{width:100%;height:44px;border:1px solid var(--gold);border-radius:3px;
 <div id="addedList"></div>
 <div class="histhead" id="histHead" style="display:none">記録履歴</div>
 <div id="history"></div>
-<div class="note">食品名を打つと候補が出ます。候補をタップ→グラムを入れると、その量のPFCが自動で出ます。続けたい時は「食品追加」で積んで、最後に「記録」でこのページ内に保存します。</div>
+<div class="note">食品名を打つと候補が出ます。候補をタップ→グラムを入れると、その量のPFCが自動で出ます。候補にない食品は、名前とPFCを手で打てばそのまま追加・記録できます（PFCを手で直すとグラム連動は切れます）。続けたい時は「食品追加」で積んで、最後に「記録」でこのページ内に保存します。</div>
 <script>
 const STATES = ['生','ゆで','焼き','蒸し','水煮','油いため','素揚げ','から揚げ','フライ','天ぷら','塩ゆで','素干し','つくだ煮','いり','電子レンジ調理','塩漬','塩抜き','水煮缶詰','缶詰','冷凍','味付け','乾','粉','こしあん入り','つぶしあん入り','浸出液','ソテー','とんかつ','水戻し'];
 const ALIAS = {
@@ -119,6 +121,7 @@ const ALIAS = {
   '蒸し大豆':'大豆','すぱげってぃ':'ぱすた','まかろに':'ぱすた','にがうり':'ゴーヤ','のり':'海苔','さとう':'砂糖','こくとう':'黒糖',
   'しょうゆ':'醤油','みそ':'味噌','ぽんず':'ポン酢','おりぶ油':'オリーブオイル',
   'かも':'鴨','ばにく':'馬肉','しかにく':'鹿肉','いのしし':'猪肉','こむぎこ':'小麦粉','かたくりこ':'片栗粉',
+  'さもん缶':'サケ缶','しゃけ缶':'サケ缶',
   'プロテイン':'プロテイン','オートミール':'オートミール','はちみつ':'はちみつ','マヨネーズ':'マヨネーズ'
 };
 function toHira(s){return s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
@@ -726,6 +729,20 @@ const GRAIN_FLATS = [
   ['キヌア',344,13.4,3.2,69.0,'乾',0]
 ];
 PARENTS.push(...flatParents(MEAT2_FLATS, 'm2'), ...accParents(FLOUR_ACCORDIONS, 'fl'), ...flatParents(FLOUR_FLATS, 'fl'), ...accParents(DRY_ACCORDIONS, 'dr'), ...flatParents(DRY_FLATS, 'dr'), ...flatParents(GRAIN_FLATS, 'gr'));
+
+/* 練り物・缶詰の整理データ（2026-12-07）。値は成分表から */
+const NERI_FLATS = [
+  ['かまぼこ',93,12.0,0.9,9.7,'',0],['ちくわ',107,13.2,0.4,13.3,'',0],['はんぺん',93,9.9,1.0,11.4,'',0],
+  ['さつま揚げ',116,11.3,2.4,12.6,'',0],['つみれ',104,12.0,4.3,6.5,'',0],['なると',80,7.6,0.4,11.6,'',0],
+  ['魚肉ソーセージ',158,11.5,7.2,12.6,'',0],['かにかま',89,12.1,0.5,9.2,'',0]
+];
+const CAN_ACCORDIONS = [
+  { disp:'ツナ缶', items:[['油漬',265,17.7,21.7,0.1],['水煮',70,16.0,0.7,0.2]] },
+  { disp:'サバ缶', items:[['水煮',174,20.9,10.7,0.2],['味噌煮',210,16.3,13.9,6.6],['味付け',208,21.4,12.6,4.0]] },
+  { disp:'イワシ缶', items:[['水煮',168,20.7,10.6,0.1],['かば焼',234,16.2,15.6,9.3]] },
+  { disp:'サケ缶', items:[['白鮭',156,21.2,8.5,0.1],['カラフトマス',145,20.7,7.2,0.1]] }
+];
+PARENTS.push(...flatParents(NERI_FLATS, 'nr'), ...accParents(CAN_ACCORDIONS, 'cn'));
 /* 検索に出すのは整理済みのカテゴリだけ（ホワイトリスト方式、2026-12-06方針転換）。
    データは消さず、カテゴリを追加する時は isVisibleParent に条件を足すだけ。
    魚は 2026-12-06 に追加（鶏肉・牛肉・豚肉・卵＋魚） */
@@ -805,30 +822,43 @@ function render(list, total){
     }
   }
 }
-/* 本体風フォーム（2026-12-07移植）：食品名（候補タップ）→グラム→検索でPFC表示→食品追加で積む→記録でページ内履歴へ */
+/* 本体風フォーム（2026-12-07移植）：食品名（候補タップ）→グラムでPFC自動表示→食品追加で積む→記録でページ内履歴へ。
+   手入力も可（2026-12-07追加）：候補を選ばなければ名前・PFCを手で打てる。PFCを手直しするとグラム連動は切れる（本体仕様と同ルール） */
 let selected = null; // {name, kcal, p, f, c}（100gあたり）
-let current = null;  // {name, gram, kcal, p, f, c}（グラム換算済み）
+let linked = false;  // 候補と連動中か（グラム変更で再換算する）
+let current = null;  // {name, gram, kcal, p, f, c}（追加・記録の対象）
 let added = [];
+function gramVal(){ const g = parseFloat($('fG').value); return isNaN(g) ? 100 : g; }
+function refreshCurrent(){
+  const name = $('fName').value.trim();
+  if (!name){ current = null; return; }
+  const p = parseFloat($('oP').value) || 0, f = parseFloat($('oF').value) || 0, c = parseFloat($('oC').value) || 0;
+  const kcal = (linked && selected) ? Math.round(selected.kcal * gramVal() / 100) : Math.round(p * 4 + f * 9 + c * 4);
+  current = { name, gram: gramVal(), kcal, p, f, c };
+  $('oKcal').textContent = (p || f || c || (linked && selected)) ? kcal : '–';
+}
+function showPfc(){
+  if (linked && selected){
+    const gram = gramVal();
+    const r1 = v => Math.round(v * gram / 10) / 10;
+    $('oP').value = r1(selected.p); $('oF').value = r1(selected.f); $('oC').value = r1(selected.c);
+  }
+  refreshCurrent();
+}
 function select(k, parentName){
   const name = (k.dispName || parentName) + (k.state ? ' ' + stateLabel(k.state) : '');
   selected = { name, kcal: k.kcal, p: k.p, f: k.f, c: k.c };
+  linked = true;
   $('fName').value = name;
   render([], 0);
   showPfc();
 }
-function showPfc(){
-  if (!selected){ current = null; $('oKcal').textContent = '–'; $('oP').textContent = '–'; $('oF').textContent = '–'; $('oC').textContent = '–'; return; }
-  const g = parseFloat($('fG').value);
-  const gram = isNaN(g) ? 100 : g;
-  const r1 = v => Math.round(v * gram / 10) / 10;
-  current = { name: selected.name, gram, kcal: Math.round(selected.kcal * gram / 100), p: r1(selected.p), f: r1(selected.f), c: r1(selected.c) };
-  $('oKcal').textContent = current.kcal;
-  $('oP').textContent = current.p; $('oF').textContent = current.f; $('oC').textContent = current.c;
-}
 function clearForm(){
-  selected = null; current = null;
+  selected = null; linked = false; current = null;
   $('fName').value = ''; $('fG').value = '';
-  render([], 0); showPfc();
+  $('oP').value = ''; $('oF').value = ''; $('oC').value = '';
+  $('oKcal').textContent = '–';
+  render([], 0);
 }
 function renderAdded(){
   const el = $('addedList');
@@ -874,20 +904,24 @@ function renderHistory(){
   });
 }
 $('fName').addEventListener('input', () => {
-  if (selected && $('fName').value !== selected.name){ selected = null; current = null; showPfc(); }
+  if (selected && $('fName').value !== selected.name){ selected = null; linked = false; refreshCurrent(); }
   const q = $('fName').value.trim();
-  if (!q){ render([], 0); return; }
+  if (!q){ render([], 0); refreshCurrent(); return; }
   const res = search(q);
   render(res.slice(0, 40), res.length);
+  refreshCurrent();
 });
-$('fG').addEventListener('input', () => { if (selected) showPfc(); });
+$('fG').addEventListener('input', () => { showPfc(); });
+['oP','oF','oC'].forEach(id => $(id).addEventListener('input', () => { linked = false; refreshCurrent(); }));
 $('btnAdd').onclick = () => {
+  refreshCurrent();
   if (!current) return;
   added.push(current);
   clearForm(); renderAdded();
   $('fName').focus();
 };
 $('btnRec').onclick = () => {
+  refreshCurrent();
   const items = current ? added.concat([current]) : added.slice();
   if (!items.length) return;
   const totals = items.reduce((a, it) => ({ kcal: a.kcal + it.kcal, p: Math.round((a.p + it.p) * 10) / 10, f: Math.round((a.f + it.f) * 10) / 10, c: Math.round((a.c + it.c) * 10) / 10 }), { kcal: 0, p: 0, f: 0, c: 0 });
