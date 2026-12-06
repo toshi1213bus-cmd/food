@@ -45,26 +45,66 @@ h1{font-size:16px;letter-spacing:.14em;color:var(--gold);margin:6px 0 4px;}
 .kcal b{font-size:32px;font-weight:700;}
 button.go{width:100%;height:44px;border:1px solid var(--gold);border-radius:3px;background:var(--bg);color:var(--text);font-size:14px;font-weight:700;letter-spacing:.1em;cursor:pointer;}
 .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;}
+.toprow{display:flex;gap:8px;align-items:stretch;}
+.grow2{flex:2;min-width:0;}
+.grow1{flex:1;min-width:0;}
+.sbtn{height:48px;border:1px solid var(--gold);border-radius:3px;background:var(--bg);color:var(--text);font-size:14px;font-weight:700;letter-spacing:.1em;cursor:pointer;}
+.sbtn:active{background:rgba(var(--gold-rgb),.15);}
+.pfcout{margin-top:14px;border-top:1px solid var(--gold);padding-top:10px;}
+.kcalline{font-size:14px;margin-bottom:8px;}
+.kcalline b{font-size:28px;font-weight:700;}
+.pf3out{display:flex;gap:8px;}
+.pfbox{flex:1;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--muted);display:flex;align-items:baseline;gap:6px;background:rgba(255,255,255,.02);}
+.pfbox span:first-child{font-weight:700;color:var(--gold);font-size:13px;}
+.pfbox b{font-size:18px;color:var(--text);font-weight:700;}
+.pfbox .u{font-size:11px;}
+.btnrow{display:flex;gap:8px;margin-top:14px;}
+.abtn{flex:1;height:44px;border:1px solid var(--gold);border-radius:3px;background:var(--bg);color:var(--text);font-size:14px;font-weight:700;letter-spacing:.1em;cursor:pointer;}
+.abtn:active{background:rgba(var(--gold-rgb),.15);}
+.abtn.rec{background:rgba(var(--gold-rgb),.18);}
+.added{margin-top:12px;}
+.added .aitem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:9px 12px;margin-bottom:6px;font-size:13px;background:rgba(255,255,255,.02);}
+.added .aitem .anm{flex:1;min-width:0;}
+.added .aitem .apfc{font-size:11px;color:var(--muted);flex:none;}
+.added .aitem .adel{flex:none;background:none;border:none;color:#e0655f;font-size:15px;cursor:pointer;padding:0 2px;}
+.added .atot{font-size:13px;text-align:right;color:var(--muted);margin-top:2px;}
+.added .atot b{color:var(--text);font-size:16px;}
+.histhead{font-size:12px;letter-spacing:.14em;color:var(--gold);margin:20px 0 8px;border-top:1px solid var(--gold);padding-top:12px;}
+.hist{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:rgba(255,255,255,.02);}
+.hist .hdate{font-size:12px;color:var(--gold);font-weight:700;display:flex;align-items:center;}
+.hist .hdate .hdel{margin-left:auto;background:none;border:none;color:#e0655f;font-size:13px;cursor:pointer;}
+.hist .hitem{font-size:13px;margin-top:4px;display:flex;gap:8px;}
+.hist .hitem .hpfc{margin-left:auto;font-size:11px;color:var(--muted);flex:none;}
+.hist .htot{font-size:12px;color:var(--muted);text-align:right;margin-top:6px;}
+.hist .htot b{color:var(--text);font-size:15px;}
 </style>
 </head>
 <body>
 <h1>食品検索 試作</h1>
 <div class="sub">日本食品標準成分表（八訂）増補2023・2,538件を内蔵。通信なし。</div>
-<div class="field"><input id="q" type="text" placeholder="食品名で検索" autocomplete="off"></div>
-<div class="count" id="count"></div>
-<div id="results"></div>
-<div class="form" id="form" style="display:none">
-  <h2>選んだ食品</h2>
-  <div class="frow"><div class="field"><input id="fName" type="text" readonly></div><div class="unit"><input id="fG" type="number" value="100" inputmode="decimal"><i>g</i></div></div>
-  <div class="pf3">
-    <label>P<div class="unit"><input id="fP" type="number" step="0.1" inputmode="decimal"><i>g</i></div></label>
-    <label>F<div class="unit"><input id="fF" type="number" step="0.1" inputmode="decimal"><i>g</i></div></label>
-    <label>C<div class="unit"><input id="fC" type="number" step="0.1" inputmode="decimal"><i>g</i></div></label>
-  </div>
-  <div class="kcal">合計 <b id="fKcal">0</b> kcal <span id="fPer" style="font-size:12px;color:var(--muted)"></span></div>
-  <button class="go" id="go" type="button">記録する（試作なので動きません）</button>
-  <div class="note">P・F・Cは100gあたりの値。グラムを変えるとkcalが変わります。</div>
+<div class="toprow">
+  <div class="field grow2"><input id="fName" type="text" placeholder="食品名" autocomplete="off"></div>
+  <div class="unit grow1"><input id="fG" type="number" placeholder="100" inputmode="decimal"><i>g</i></div>
+  <button class="sbtn grow1" id="btnSearch" type="button">検索</button>
 </div>
+<div class="count" id="sugCount"></div>
+<div id="suggest"></div>
+<div class="pfcout">
+  <div class="kcalline">合計 <b id="oKcal">–</b> kcal</div>
+  <div class="pf3out">
+    <div class="pfbox"><span>P</span><b id="oP">–</b><span class="u">g</span></div>
+    <div class="pfbox"><span>F</span><b id="oF">–</b><span class="u">g</span></div>
+    <div class="pfbox"><span>C</span><b id="oC">–</b><span class="u">g</span></div>
+  </div>
+</div>
+<div class="btnrow">
+  <button class="abtn" id="btnAdd" type="button">食品追加</button>
+  <button class="abtn rec" id="btnRec" type="button">記録</button>
+</div>
+<div id="addedList"></div>
+<div class="histhead" id="histHead" style="display:none">記録履歴</div>
+<div id="history"></div>
+<div class="note">食品名を打つと候補が出ます。候補をタップ→グラムを入れて「検索」でその量のPFCが出ます。続けたい時は「食品追加」で積んで、最後に「記録」でこのページ内に保存します。</div>
 <script>
 const STATES = ['生','ゆで','焼き','蒸し','水煮','油いため','素揚げ','から揚げ','フライ','天ぷら','塩ゆで','素干し','つくだ煮','いり','電子レンジ調理','塩漬','塩抜き','水煮缶詰','缶詰','冷凍','味付け','乾','粉','こしあん入り','つぶしあん入り','浸出液','ソテー','とんかつ','水戻し'];
 const ALIAS = {
@@ -729,8 +769,8 @@ function search(q){
 const $ = id => document.getElementById(id);
 function pfcText(k){return 'P'+k.p+' F'+k.f+' C'+k.c; }
 function render(list, total){
-  const el = $('results');
-  $('count').textContent = list.length ? ('該当 ' + total + ' グループ（表示 ' + list.length + ' 件）') : '';
+  const el = $('suggest');
+  $('sugCount').textContent = list.length ? ('候補 ' + total + ' グループ') : '';
   el.innerHTML = '';
   for (const g of list){
     if (g.kids.length === 1){
@@ -768,28 +808,106 @@ function render(list, total){
     }
   }
 }
+/* 本体風フォーム（2026-12-07移植）：食品名（候補タップ）→グラム→検索でPFC表示→食品追加で積む→記録でページ内履歴へ */
+let selected = null; // {name, kcal, p, f, c}（100gあたり）
+let current = null;  // {name, gram, kcal, p, f, c}（グラム換算済み）
+let added = [];
 function select(k, parentName){
-  $('form').style.display = '';
-  $('fName').value = (k.dispName || parentName) + (k.state ? ' ' + stateLabel(k.state) : '');
-  $('fG').value = 100;
-  $('fP').value = k.p; $('fF').value = k.f; $('fC').value = k.c;
-  updateKcal();
-  $('form').scrollIntoView({ behavior:'smooth', block:'nearest' });
+  const name = (k.dispName || parentName) + (k.state ? ' ' + stateLabel(k.state) : '');
+  selected = { name, kcal: k.kcal, p: k.p, f: k.f, c: k.c };
+  $('fName').value = name;
+  render([], 0);
+  showPfc();
 }
-function updateKcal(){
-  const g = parseFloat($('fG').value)||0, p = parseFloat($('fP').value)||0, f = parseFloat($('fF').value)||0, c = parseFloat($('fC').value)||0;
-  const kcal = (p*4+f*9+c*4)*g/100;
-  $('fKcal').textContent = Math.round(kcal);
-  $('fPer').textContent = '（'+g+'g分・100gあたり P'+p+' F'+f+' C'+c+'）';
+function showPfc(){
+  if (!selected){ current = null; $('oKcal').textContent = '–'; $('oP').textContent = '–'; $('oF').textContent = '–'; $('oC').textContent = '–'; return; }
+  const g = parseFloat($('fG').value);
+  const gram = isNaN(g) ? 100 : g;
+  const r1 = v => Math.round(v * gram / 10) / 10;
+  current = { name: selected.name, gram, kcal: Math.round(selected.kcal * gram / 100), p: r1(selected.p), f: r1(selected.f), c: r1(selected.c) };
+  $('oKcal').textContent = current.kcal;
+  $('oP').textContent = current.p; $('oF').textContent = current.f; $('oC').textContent = current.c;
 }
-['fG','fP','fF','fC'].forEach(id=>$(id).addEventListener('input', updateKcal));
-$('go').onclick = ()=>{ alert('試作ページのため記録しません'); };
-$('q').addEventListener('input', ()=>{
-  const q = $('q').value.trim();
-  if (q.length < 1){ render([],0); return; }
+function clearForm(){
+  selected = null; current = null;
+  $('fName').value = ''; $('fG').value = '';
+  render([], 0); showPfc();
+}
+function renderAdded(){
+  const el = $('addedList');
+  el.innerHTML = '';
+  if (!added.length) return;
+  const wrap = document.createElement('div'); wrap.className = 'added';
+  let tk = 0, tp = 0, tf = 0, tc = 0;
+  added.forEach((it, i) => {
+    tk += it.kcal; tp += it.p; tf += it.f; tc += it.c;
+    const d = document.createElement('div'); d.className = 'aitem';
+    d.innerHTML = '<span class="anm">' + it.name + ' ' + it.gram + 'g</span><span class="apfc">' + it.kcal + 'kcal P' + it.p + ' F' + it.f + ' C' + it.c + '</span>';
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'adel'; x.textContent = '×';
+    x.onclick = () => { added.splice(i, 1); renderAdded(); };
+    d.appendChild(x); wrap.appendChild(d);
+  });
+  const t = document.createElement('div'); t.className = 'atot';
+  t.innerHTML = '合計 <b>' + Math.round(tk) + '</b> kcal（P' + (Math.round(tp * 10) / 10) + ' F' + (Math.round(tf * 10) / 10) + ' C' + (Math.round(tc * 10) / 10) + '）';
+  wrap.appendChild(t);
+  el.appendChild(wrap);
+}
+const REC_KEY = 'foodRecordsV1';
+function loadRecs(){ try { return JSON.parse(localStorage.getItem(REC_KEY)) || []; } catch(e){ return []; } }
+function renderHistory(){
+  const recs = loadRecs();
+  $('histHead').style.display = recs.length ? '' : 'none';
+  const el = $('history'); el.innerHTML = '';
+  recs.forEach((r, ri) => {
+    const d = document.createElement('div'); d.className = 'hist';
+    const hd = document.createElement('div'); hd.className = 'hdate';
+    hd.innerHTML = '<span>' + r.date + '</span>';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'hdel'; del.textContent = '削除';
+    del.onclick = () => { const a = loadRecs(); a.splice(ri, 1); localStorage.setItem(REC_KEY, JSON.stringify(a)); renderHistory(); };
+    hd.appendChild(del); d.appendChild(hd);
+    for (const it of r.items){
+      const row = document.createElement('div'); row.className = 'hitem';
+      row.innerHTML = '<span>' + it.name + ' ' + it.gram + 'g</span><span class="hpfc">' + it.kcal + 'kcal P' + it.p + ' F' + it.f + ' C' + it.c + '</span>';
+      d.appendChild(row);
+    }
+    const t = document.createElement('div'); t.className = 'htot';
+    t.innerHTML = '合計 <b>' + r.totals.kcal + '</b> kcal（P' + r.totals.p + ' F' + r.totals.f + ' C' + r.totals.c + '）';
+    d.appendChild(t);
+    el.appendChild(d);
+  });
+}
+$('fName').addEventListener('input', () => {
+  if (selected && $('fName').value !== selected.name){ selected = null; current = null; showPfc(); }
+  const q = $('fName').value.trim();
+  if (!q){ render([], 0); return; }
   const res = search(q);
-  render(res.slice(0,40), res.length);
+  render(res.slice(0, 40), res.length);
 });
+$('fG').addEventListener('input', () => { if (selected) showPfc(); });
+$('btnSearch').onclick = () => {
+  if (selected){ showPfc(); return; }
+  const q = $('fName').value.trim();
+  if (q){ const res = search(q); render(res.slice(0, 40), res.length); }
+};
+$('btnAdd').onclick = () => {
+  if (!current) return;
+  added.push(current);
+  clearForm(); renderAdded();
+  $('fName').focus();
+};
+$('btnRec').onclick = () => {
+  const items = current ? added.concat([current]) : added.slice();
+  if (!items.length) return;
+  const totals = items.reduce((a, it) => ({ kcal: a.kcal + it.kcal, p: Math.round((a.p + it.p) * 10) / 10, f: Math.round((a.f + it.f) * 10) / 10, c: Math.round((a.c + it.c) * 10) / 10 }), { kcal: 0, p: 0, f: 0, c: 0 });
+  totals.kcal = Math.round(totals.kcal);
+  const now = new Date();
+  const date = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const recs = loadRecs();
+  recs.unshift({ date, items, totals });
+  localStorage.setItem(REC_KEY, JSON.stringify(recs));
+  added = []; clearForm(); renderAdded(); renderHistory();
+};
+renderHistory();
 </script>
 </body>
 </html>
