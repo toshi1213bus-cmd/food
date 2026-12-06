@@ -529,23 +529,11 @@ function search(q){
   const out = [];
   for (const g of VISIBLE){
     if (g.fishGroup){
-      /* 魚はグループ名だけでなく、食品の名前でも引けるようにする（親ではなく名前で出す） */
+      /* 魚のアコーディオンは、中の名前で検索しても親だけを出す（バラの行は出さない） */
       const gTokens = tokens(g.name).concat(tokens(g.disp));
-      if (termSets.some(ts => ts.every(t => gTokens.some(nt => nt.includes(t))))) out.push(g);
-      const seen = new Set();
-      for (const k of g.kids){
-        const kTokens = tokens(k.dispName);
-        if (termSets.some(ts => ts.every(t => kTokens.some(nt => nt.includes(t))))){
-          if (!seen.has(k.id)){ seen.add(k.id); out.push({ name: g.name, kids: [k], disp: k.dispName }); }
-        }
-        for (const [aq, adisp] of (k.aliases || [])){
-          const aTok = norm(aq);
-          if (termSets.some(ts => ts.every(t => aTok.includes(t)))){
-            const key = k.id + '_' + adisp;
-            if (!seen.has(key)){ seen.add(key); out.push({ name: g.name, kids: [{ ...k, dispName: adisp, label: adisp }], disp: adisp }); }
-          }
-        }
-      }
+      const kidTokens = g.kids.flatMap(k => tokens(k.name));
+      const hit = termSets.some(ts => ts.every(t => gTokens.some(nt => nt.includes(t)) || kidTokens.some(kt => kt.includes(t))));
+      if (hit) out.push(g);
       continue;
     }
     const nameTokens = tokens(g.name).concat(tokens(g.disp));
