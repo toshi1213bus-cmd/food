@@ -438,6 +438,18 @@ const fishParents = FISH_GROUPS.map(g => ({
     kcal: a[1], p: a[2], f: a[3], c: a[4], aliases: a[5] }))
 }));
 for (let i = fishParents.length - 1; i >= 0; i--) PARENTS.unshift(fishParents[i]);
+/* 検索に出すのは整理済みのカテゴリだけ（ホワイトリスト方式、2026-12-06方針転換）。
+   データは消さず、カテゴリを追加する時は isVisibleParent に条件を足すだけ。
+   魚（FISH_GROUPS）はデータ用意済みだが、まだ出さない */
+function isVisibleParent(p){
+  if (p.fishGroup) return false;
+  const n = p.name;
+  if (n.startsWith('にわとり')) return true;                    // 鶏肉（鶏皮・ひき肉・レバー・ハツ・砂肝・軟骨を含む）
+  if (n.startsWith('うし') || n.startsWith('ぶた')) return true; // 牛肉・豚肉（部位別・ひき肉・タン・ハツ・レバー・子牛肉を含む）
+  if (n.startsWith('鶏卵') || n.includes('うずら卵') || n.includes('うこっけい卵')) return true; // 卵（目玉焼きを含む）
+  return false;
+}
+const VISIBLE = PARENTS.filter(isVisibleParent);
 function tokens(s){ return s.split(/[ 　]+/).map(norm).filter(Boolean); }
 function search(q){
   const raw = q.trim();
@@ -446,7 +458,7 @@ function search(q){
   const alias = ALIAS[norm(raw)];
   if (alias) termSets.push(tokens(alias));
   const out = [];
-  for (const g of PARENTS){
+  for (const g of VISIBLE){
     if (g.fishGroup){
       /* 魚はグループ名だけでなく、食品の名前でも引けるようにする（親ではなく名前で出す） */
       const gTokens = tokens(g.name).concat(tokens(g.disp));
